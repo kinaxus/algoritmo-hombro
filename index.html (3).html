@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algoritmo de Evaluación — Hombro Deportivo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --teal-50:#E1F5EE;--teal-100:#9FE1CB;--teal-600:#0F6E56;--teal-800:#085041;
+  --coral-50:#FAECE7;--coral-100:#F5C4B3;--coral-600:#993C1D;--coral-800:#4A1B0C;
+  --amber-50:#FAEEDA;--amber-100:#FAC775;--amber-600:#854F0B;--amber-800:#412402;
+  --gray-100:#F5F4F0;--gray-200:#E8E6E0;--gray-400:#9A9890;--gray-700:#3D3C38;--gray-900:#1A1917;
+  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+body { font-family:var(--font);background:var(--gray-100);color:var(--gray-900);min-height:100vh;padding:24px 16px 48px; }
+.page-wrap { max-width:680px;margin:0 auto; }
+
+header { margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid var(--gray-200); }
+.header-top { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+header h1 { font-size:20px;font-weight:600;color:var(--gray-900);line-height:1.3; }
+header p { font-size:12px;color:var(--gray-400);margin-top:4px;font-family:var(--mono); }
+.badge-ref { font-size:10px;font-family:var(--mono);background:var(--gray-200);color:var(--gray-400);padding:3px 8px;border-radius:4px;white-space:nowrap;margin-top:4px; }
+
+.progress-bar { display:flex;align-items:center;gap:4px;margin-top:14px; }
+.prog-dot { width:8px;height:8px;border-radius:50%;background:var(--gray-200);transition:background .25s; }
+.prog-dot.active { background:#1D9E75; }
+.prog-dot.done { background:#085041; }
+.prog-label { font-size:11px;font-family:var(--mono);color:var(--gray-400);margin-left:8px; }
+
+.step-card { background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:16px 18px;margin-bottom:6px;transition:box-shadow .2s; }
+.step-card.active-card { border-color:var(--teal-100);box-shadow:0 0 0 3px rgba(29,158,117,.08); }
+.step-row { display:flex;align-items:flex-start;gap:12px; }
+.step-num { min-width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;margin-top:1px;font-family:var(--mono); }
+.step-body { flex:1; }
+.step-q { font-size:15px;font-weight:500;color:var(--gray-900);margin-bottom:8px;line-height:1.4; }
+.step-hint { font-size:12px;color:var(--gray-400);margin-bottom:10px;line-height:1.6; }
+.answers { display:flex;gap:8px;flex-wrap:wrap; }
+
+button { font-family:var(--font);font-size:12px;font-weight:500;border-radius:6px;padding:6px 14px;cursor:pointer;border:1px solid;transition:background .15s,transform .1s; }
+button:active { transform:scale(.97); }
+.btn-yes { background:var(--teal-50);color:var(--teal-600);border-color:var(--teal-100); }
+.btn-yes:hover { background:var(--teal-100); }
+.btn-no { background:var(--gray-100);color:var(--gray-700);border-color:var(--gray-200); }
+.btn-no:hover { background:var(--gray-200); }
+
+.connector { width:2px;height:14px;background:var(--gray-200);margin-left:15px;margin-bottom:6px; }
+.hidden { display:none !important; }
+
+.tag { display:inline-block;border-radius:4px;padding:2px 7px;font-size:10px;font-weight:500;font-family:var(--mono);margin-right:3px;margin-bottom:3px; }
+.tag-teal { background:var(--teal-100);color:var(--teal-800); }
+.tag-coral { background:var(--coral-100);color:var(--coral-800); }
+.tag-amber { background:var(--amber-100);color:var(--amber-800); }
+
+.result-box { border-radius:10px;padding:16px 18px;margin-top:4px;border:1px solid; }
+.result-dhamr { background:var(--teal-50);border-color:var(--teal-100); }
+.result-inest { background:var(--coral-50);border-color:var(--coral-100); }
+.result-labrum { background:var(--amber-50);border-color:var(--amber-100); }
+.result-title { font-size:16px;font-weight:600;margin-bottom:8px;line-height:1.3; }
+.result-dhamr .result-title { color:var(--teal-800); }
+.result-inest .result-title { color:var(--coral-800); }
+.result-labrum .result-title { color:var(--amber-800); }
+.result-detail { font-size:12px;line-height:1.8; }
+.result-dhamr .result-detail { color:var(--teal-600); }
+.result-inest .result-detail { color:var(--coral-600); }
+.result-labrum .result-detail { color:var(--amber-600); }
+
+.expand-btn { display:flex;align-items:center;gap:6px;background:none;border:1px solid var(--gray-200);border-radius:6px;padding:6px 10px;font-size:11px;color:var(--gray-700);cursor:pointer;margin-top:8px;width:100%;text-align:left;font-family:var(--font); }
+.expand-btn:hover { background:var(--gray-100); }
+.expand-icon { font-size:10px;transition:transform .2s;display:inline-block; }
+.expand-icon.open { transform:rotate(90deg); }
+.expand-panel { display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1px solid var(--gray-200); }
+.expand-panel.open { display:block; }
+.info-section { padding:10px 12px;font-size:12px;line-height:1.7;background:#fff; }
+.info-section + .info-section { border-top:1px solid var(--gray-200); }
+.info-section-title { font-size:11px;font-weight:600;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px; }
+
+.ficha-link { display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:8px 14px;font-size:12px;text-decoration:none;font-weight:600;margin-top:12px;cursor:pointer;border:none;transition:opacity .15s; }
+.ficha-link:hover { opacity:.85; }
+.ficha-link-dhamr { background:#1D9E75;color:#E1F5EE; }
+.ficha-link-inest { background:#993C1D;color:#FAECE7; }
+.ficha-link-labrum { background:#854F0B;color:#FAEEDA; }
+
+.nota { font-size:11px;color:var(--gray-400);background:var(--gray-100);border-radius:5px;padding:5px 9px;margin-top:6px;display:block;line-height:1.5; }
+
+.reset-btn { font-size:12px;color:var(--gray-400);border:1px solid var(--gray-200);background:transparent;border-radius:6px;padding:5px 14px;cursor:pointer;margin-top:14px;font-family:var(--font); }
+.reset-btn:hover { background:var(--gray-200);color:var(--gray-700); }
+
+footer { margin-top:40px;padding-top:16px;border-top:1px solid var(--gray-200);font-size:11px;color:var(--gray-400);font-family:var(--mono);line-height:1.8; }
+@media (max-width:480px) { .header-top { flex-direction:column; } }
+@media print { body { background:white;padding:0; } .step-card { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>Algoritmo de Evaluación — Hombro Deportivo</h1>
+      <p>Triage clínico inicial para dolor de hombro en el atleta</p>
+    </div>
+    <span class="badge-ref">Williams · Favaloro 2026</span>
+  </div>
+  <div class="progress-bar">
+    <div class="prog-dot" id="d0"></div>
+    <div class="prog-dot" id="d1"></div>
+    <div class="prog-dot" id="d2"></div>
+    <div class="prog-dot" id="d3"></div>
+    <span class="prog-label" id="prog-label">Paso 0 / 4</span>
+  </div>
+</header>
+
+<!-- PASO 0 -->
+<div id="paso0" class="step-card active-card">
+  <div class="step-row">
+    <div class="step-num" style="background:#FCEBEB;color:#A32D2D;border:1px solid #F7C1C1">🚩</div>
+    <div class="step-body">
+      <div class="step-q">Antes de empezar: ¿hay banderas rojas?</div>
+      <div class="step-hint">Fractura no descartada · Déficit neurológico progresivo (paresia, anestesia) · Signos de infección (fiebre, calor, rubor) · Pérdida de peso inexplicable · Antecedentes oncológicos · Traumatismo de alta energía reciente</div>
+      <div class="answers">
+        <button class="btn-no" onclick="goto(0,'red')">Sí — hay banderas rojas</button>
+        <button class="btn-yes" onclick="goto(0,'ok')">No — continuar evaluación</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="connector" id="c01"></div>
+
+<!-- PASO 1 -->
+<div id="paso1" class="step-card hidden">
+  <div class="step-row">
+    <div class="step-num" style="background:var(--teal-50);color:var(--teal-600);border:1px solid var(--teal-100)">1</div>
+    <div class="step-body">
+      <div class="step-q">¿El síntoma comenzó con un <strong>trauma agudo</strong>?</div>
+      <div class="step-hint">
+        <span class="tag tag-coral">Inestabilidad</span> Caída sobre brazo extendido · choque directo · luxación · forcejeo<br>
+        <span class="tag tag-teal">DHAMR / Labrum</span> Inicio gradual · sobrecarga deportiva · sin evento traumático claro
+      </div>
+      <div class="answers">
+        <button class="btn-yes" onclick="goto(1,'si')">Sí — trauma agudo</button>
+        <button class="btn-no" onclick="goto(1,'no')">No — inicio gradual</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="connector hidden" id="c12"></div>
+
+<!-- PASO 2 -->
+<div id="paso2" class="step-card hidden">
+  <div class="step-row">
+    <div class="step-num" style="background:var(--teal-50);color:var(--teal-600);border:1px solid var(--teal-100)">2</div>
+    <div class="step-body">
+      <div class="step-q">¿El síntoma principal es <strong>sensación de inestabilidad</strong>?</div>
+      <div class="step-hint">
+        <span class="tag tag-coral">Inestabilidad</span> "Se me va el hombro" · aprensión · miedo al movimiento · episodios de subluxación<br>
+        <span class="tag tag-teal">DHAMR / Labrum</span> Dolor predominante · sin sensación de "se escapa" · sin aprensión
+      </div>
+      <div class="answers">
+        <button class="btn-yes" onclick="goto(2,'si')">Sí — sensación de inestabilidad</button>
+        <button class="btn-no" onclick="goto(2,'no')">No — dolor predominante</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="connector hidden" id="c23"></div>
+
+<!-- PASO 3 -->
+<div id="paso3" class="step-card hidden">
+  <div class="step-row">
+    <div class="step-num" style="background:var(--teal-50);color:var(--teal-600);border:1px solid var(--teal-100)">3</div>
+    <div class="step-body">
+      <div class="step-q">¿Es atleta <strong>overhead</strong> o de <strong>lanzamiento</strong>?</div>
+      <div class="step-hint">
+        <span class="tag tag-amber">Labrum / GIRD</span> Tenis · vóley · béisbol · handball · natación · CrossFit · gimnasia artística<br>
+        <span class="tag tag-teal">DHAMR</span> Deportes sin gesto overhead repetitivo · dolor sin patrón de lanzamiento
+      </div>
+      <div class="answers">
+        <button class="btn-yes" onclick="goto(3,'si')">Sí — atleta overhead</button>
+        <button class="btn-no" onclick="goto(3,'no')">No — otro deporte</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="connector hidden" id="c34"></div>
+
+<!-- PASO 4 -->
+<div id="paso4" class="step-card hidden">
+  <div class="step-row">
+    <div class="step-num" style="background:var(--teal-50);color:var(--teal-600);border:1px solid var(--teal-100)">4</div>
+    <div class="step-body">
+      <div class="step-q">¿Hay <strong>déficit de rotación interna &gt;20°</strong> y/o <strong>dolor posterior</strong>?</div>
+      <div class="step-hint">
+        <span class="tag tag-amber">Labrum / GIRD</span> Asimetría RI &gt;20° vs. contralateral · dolor en fase de late cocking · sensación de "dead arm" · clic intraarticular<br>
+        <span class="tag tag-teal">DHAMR</span> Sin déficit de RI significativo · dolor anterolateral · arco doloroso en elevación
+      </div>
+      <div class="answers">
+        <button class="btn-yes" onclick="goto(4,'si')">Sí — déficit RI / dolor posterior</button>
+        <button class="btn-no" onclick="goto(4,'no')">No — sin déficit RI</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="result-area"></div>
+<div id="reset-row" class="hidden">
+  <button class="reset-btn" onclick="resetAll()">↩ Evaluar otro paciente</button>
+</div>
+
+<footer>
+  Lic. — Kinesióloga · Especialista en Rehabilitación Deportiva<br>
+  Ref: Williams · Favaloro 2026 · DHAMR: Lewis et al. · Inestabilidad: Bateman et al. · SLAP/GIRD: Abrams & Safran<br>
+  Algoritmo de triage clínico — no reemplaza la evaluación kinesiológica completa
+</footer>
+
+</div>
+
+<script>
+const totalSteps = 4;
+
+function updateProgress(n) {
+  for (let i = 0; i < totalSteps; i++) {
+    const d = document.getElementById('d' + i);
+    d.classList.remove('active','done');
+    if (i < n) d.classList.add('done');
+    else if (i === n) d.classList.add('active');
+  }
+  document.getElementById('prog-label').textContent = 'Paso ' + n + ' / 4';
+}
+
+function hideFrom(n) {
+  const steps = ['paso0','paso1','paso2','paso3','paso4'];
+  const conns = ['c01','c12','c23','c34'];
+  for (let i = n; i < steps.length; i++) {
+    document.getElementById(steps[i]).classList.add('hidden');
+    document.getElementById(steps[i]).classList.remove('active-card');
+    if (i < conns.length) document.getElementById(conns[i]).classList.add('hidden');
+  }
+  document.getElementById('result-area').innerHTML = '';
+  document.getElementById('reset-row').classList.add('hidden');
+}
+
+function showStep(n) {
+  const el = document.getElementById('paso' + n);
+  el.classList.remove('hidden');
+  el.classList.add('active-card');
+  updateProgress(n);
+}
+
+function showConnector(n) {
+  const conns = ['c01','c12','c23','c34'];
+  if (n < conns.length) document.getElementById(conns[n]).classList.remove('hidden');
+}
+
+function showResult(html) {
+  document.getElementById('result-area').innerHTML = html;
+  document.getElementById('reset-row').classList.remove('hidden');
+  document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleExpand(id) {
+  const panel = document.getElementById(id);
+  const icon = document.getElementById('icon-' + id);
+  panel.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+// ─── URLs de las plantillas (link /copy para crear copia directa en Drive)
+const FICHAS = {
+  dhamr:  'https://docs.google.com/spreadsheets/d/1INuQFgyaoriTdQqyDEWAYSE6D6woyqOt/copy',
+  inest:  'https://docs.google.com/spreadsheets/d/18NiLKD7xHnnPo9Tzt81_FL3ysNa54N7A/copy',
+  labrum: 'https://docs.google.com/spreadsheets/d/1qxP9UfyIk3wHJcxwJLqNsx20Jn86WGnx/copy',
+};
+
+// ─── RESULTADOS ───────────────────────────────────────────────────────
+
+const HTML_DHAMR = `
+<div class="result-box result-dhamr">
+  <div class="result-title">✅ Probable DHAMR — Dolor de hombro asociado al manguito rotador</div>
+  <div class="result-detail">
+    Dolor anterolateral del hombro con dificultad en elevación y rotación, sin trauma agudo ni inestabilidad.<br><br>
+    <span class="tag tag-teal">Arco doloroso</span> <span class="tag tag-teal">Dolor en elevación</span> <span class="tag tag-teal">Sin aprensión</span> <span class="tag tag-teal">Sin déficit RI significativo</span><br><br>
+
+    <button class="expand-btn" onclick="toggleExpand('dhamr-eval')">
+      <span class="expand-icon" id="icon-dhamr-eval">▶</span> Qué evaluar — puntos clave
+    </button>
+    <div class="expand-panel" id="dhamr-eval">
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--teal-600)">Evaluación prioritaria</div>
+        <b>Entrevista:</b> carga semanal · aumento >60% en 4 semanas · sueño · estrés · calendario competitivo.<br>
+        <b>ROM + SSMP:</b> elevación · RI/RE a 90° · TROM. Aplicar procedimiento de modificación de síntomas (torácico → escapular → cabeza humeral).<br>
+        <b>Fuerza:</b> RE y RI con dinamómetro. Calcular ratio RE/RI (ref: 0.7–1.0) y LSI (ref: ≥90%).<br>
+        <b>Tests:</b> Neer · Hawkins-Kennedy · Empty Can · Gerber · Drop Arm.
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--teal-600)">Clasificación clínica</div>
+        <span class="tag tag-teal">Tipo 1</span> Arco doloroso — dolor en rango medio y al bajar.<br>
+        <span class="tag tag-teal">Tipo 2</span> Limitación por temor — aprensión, limitación voluntaria del ROM.<br>
+        <span class="tag tag-teal">Tipo 3</span> Rango completo con déficit RI — dolor al final del rango, RI limitada con RE compensatoria.
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--teal-600)">Recordatorio clínico</div>
+        ⚠ EVITAR términos "pinzamiento", "tendinitis", "desgarro" como diagnósticos aislados — la evidencia los cuestiona.<br>
+        Analogía: <i>"Un desgarro del MR es un agujero en una manta — no significa que la manta ya no sirva"</i> (Meakins).<br>
+        Falla en cadena cinética: piernas → tronco → hombro → codo → muñeca → hombro compensa.
+      </div>
+    </div>
+
+    <a class="ficha-link ficha-link-dhamr" href="${FICHAS.dhamr}" target="_blank">📋 Abrir ficha DHAMR en Drive</a>
+    <span class="nota">Google te pedirá confirmar la copia — quedará guardada en tu Drive.</span>
+  </div>
+</div>`;
+
+const HTML_INESTABILIDAD = `
+<div class="result-box result-inest">
+  <div class="result-title">✅ Probable Inestabilidad glenohumeral</div>
+  <div class="result-detail">
+    Lesión de tejidos blandos u óseos → subluxación/luxación de cabeza humeral. Inicio traumático o sensación de inestabilidad predominante.<br><br>
+    <span class="tag tag-coral">TUBS</span> Traumático · Unidireccional · Bankart · Cirugía<br>
+    <span class="tag tag-coral">AMBRI</span> Atraumático · Multidireccional · Bilateral · Rehabilitación · Inferior<br><br>
+
+    <button class="expand-btn" onclick="toggleExpand('inest-eval')">
+      <span class="expand-icon" id="icon-inest-eval">▶</span> Qué evaluar — puntos clave
+    </button>
+    <div class="expand-panel" id="inest-eval">
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--coral-600)">Factores de riesgo de recurrencia</div>
+        Menores de 30 años → recurrencia hasta 51% (15–20 años). Hombres: 3–7× más probabilidades.<br>
+        Hiperlaxitud (Beighton ≥5): riesgo ×2.68. Recurrencia dentro de los primeros 2 años.<br>
+        <span class="nota">⚠ Regresar antes de 6 semanas aumenta el riesgo de recurrencia.</span>
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--coral-600)">Evaluación prioritaria</div>
+        <b>Escala de Beighton</b> para hiperlaxitud (score ≥5/9 = hipermóvil).<br>
+        <b>Tests de provocación:</b> Aprehensión · Recolocación (Jobe) · Sorpresa · Cajón anterior/posterior · Sulcus sign.<br>
+        <b>Evaluación funcional atraumática:</b> Swiss Ball · monopodal contralateral · fuerza de puño ipsilateral → predicen éxito del tratamiento conservador.<br>
+        <b>Cuestionarios:</b> WOSI · OSIQ · Tampa Scale · FABQ.
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--coral-600)">Recordatorio clínico</div>
+        ⭐ La inestabilidad es un SÍNTOMA — muchos deportistas NO tienen dolor, solo sensación de que "se va" o miedo al movimiento.<br>
+        Diferencia clave con DHAMR: NO hay arco doloroso típico.<br>
+        Seguimiento mínimo 2 AÑOS después del primer evento.
+      </div>
+    </div>
+
+    <a class="ficha-link ficha-link-inest" href="${FICHAS.inest}" target="_blank">📋 Abrir ficha Inestabilidad en Drive</a>
+    <span class="nota">Google te pedirá confirmar la copia — quedará guardada en tu Drive.</span>
+  </div>
+</div>`;
+
+const HTML_LABRUM = `
+<div class="result-box result-labrum">
+  <div class="result-title">✅ Probable Lesión labral / GIRD</div>
+  <div class="result-detail">
+    Atleta overhead con déficit de rotación interna y/o dolor posterior en fase de armado.<br><br>
+    <span class="tag tag-amber">GIRD</span> Déficit RI &gt;20° vs. contralateral<br>
+    <span class="tag tag-amber">SLAP</span> Lesión superior labrum anterior-posterior<br>
+    <span class="tag tag-amber">Dead arm</span> Inhibición neuromuscular refleja<br><br>
+
+    <button class="expand-btn" onclick="toggleExpand('labrum-eval')">
+      <span class="expand-icon" id="icon-labrum-eval">▶</span> Qué evaluar — puntos clave
+    </button>
+    <div class="expand-panel" id="labrum-eval">
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--amber-600)">Síntomas clave a confirmar</div>
+        Dolor inespecífico que aumenta con el gesto deportivo (síntoma cardinal).<br>
+        Dolor en fase de <b>late cocking</b> — mayor activación de la porción larga del bíceps.<br>
+        Dead arm (brazo que se cae) · clic intraarticular · pérdida de velocidad de lanzamiento.
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--amber-600)">Evaluación prioritaria</div>
+        <b>ROM:</b> RI y RE a 90°. Calcular GIRD = diferencia RI D vs. I. Ref: &gt;20° = clínicamente significativo.<br>
+        <b>SSMP:</b> Evaluar si reposicionamiento escapular o de cabeza humeral modifica el síntoma.<br>
+        <b>Cápsula posterior:</b> Sleeper stretch · Cross-body adduction stretch.<br>
+        <b>Tests labrales:</b> O'Brien · Uppercut · Kim · Biceps Load Test II · Speed test.<br>
+        <b>Control de cargas:</b> cantidad de lanzamientos/saques · intensidad · horas overhead.
+      </div>
+      <div class="info-section">
+        <div class="info-section-title" style="color:var(--amber-600)">Recordatorio clínico</div>
+        ⚠ Las lesiones SLAP visibles en imagen NO siempre explican la sintomatología — pueden ser hallazgos incidentales.<br>
+        GIRD presente en prácticamente todos los deportistas lanzadores — no siempre debe revertirse totalmente.<br>
+        Disquinesia escapular: 53% de personas SANAS la presentan. NO culpabilizarla como causa de dolor.
+      </div>
+    </div>
+
+    <a class="ficha-link ficha-link-labrum" href="${FICHAS.labrum}" target="_blank">📋 Abrir ficha Labrum / GIRD en Drive</a>
+    <span class="nota">Google te pedirá confirmar la copia — quedará guardada en tu Drive.</span>
+  </div>
+</div>`;
+
+// ─── GOTO ──────────────────────────────────────────────────────────────
+function goto(step, choice) {
+  hideFrom(step + 1);
+
+  if (step === 0) {
+    if (choice === 'red') {
+      showResult(`<div class="result-box" style="background:#FCEBEB;border:1px solid #F7C1C1;">
+        <div class="result-title" style="color:#791F1F">🚩 Derivación médica — no continuar evaluación estándar</div>
+        <div class="result-detail" style="color:#A32D2D">
+          Presencia de banderas rojas — derivar a médico antes de iniciar tratamiento kinesiológico.<br><br>
+          <span class="tag" style="background:#F7C1C1;color:#791F1F">Fractura no descartada</span> → RX urgente<br>
+          <span class="tag" style="background:#F7C1C1;color:#791F1F">Déficit neurológico progresivo</span> → neurología<br>
+          <span class="tag" style="background:#F7C1C1;color:#791F1F">Signos de infección</span> → médico urgente<br>
+          <span class="tag" style="background:#F7C1C1;color:#791F1F">Sospecha neoplasia</span> → derivación oncológica
+        </div>
+      </div>`);
+      updateProgress(0); return;
+    }
+    showConnector(0); showStep(1); return;
+  }
+
+  if (step === 1) {
+    if (choice === 'si') { showResult(HTML_INESTABILIDAD); updateProgress(1); return; }
+    showConnector(1); showStep(2); return;
+  }
+
+  if (step === 2) {
+    if (choice === 'si') { showResult(HTML_INESTABILIDAD); updateProgress(2); return; }
+    showConnector(2); showStep(3); return;
+  }
+
+  if (step === 3) {
+    if (choice === 'no') { showResult(HTML_DHAMR); updateProgress(3); return; }
+    showConnector(3); showStep(4); return;
+  }
+
+  if (step === 4) {
+    if (choice === 'si') { showResult(HTML_LABRUM); updateProgress(4); return; }
+    showResult(HTML_DHAMR); updateProgress(4); return;
+  }
+}
+
+function resetAll() {
+  hideFrom(1);
+  document.getElementById('c01').classList.remove('hidden');
+  const p0 = document.getElementById('paso0');
+  p0.classList.remove('hidden');
+  p0.classList.add('active-card');
+  updateProgress(0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+updateProgress(0);
+document.getElementById('c01').classList.remove('hidden');
+</script>
+</body>
+</html>
