@@ -268,9 +268,9 @@ function toggleExpand(id) {
 
 // ─── URLs de las plantillas (link /copy para crear copia directa en Drive)
 const FICHAS = {
-  dhamr:  'https://docs.google.com/spreadsheets/d/1INuQFgyaoriTdQqyDEWAYSE6D6woyqOt/copy',
-  inest:  'https://docs.google.com/spreadsheets/d/18NiLKD7xHnnPo9Tzt81_FL3ysNa54N7A/copy',
-  labrum: 'https://docs.google.com/spreadsheets/d/1qxP9UfyIk3wHJcxwJLqNsx20Jn86WGnx/copy',
+  dhamr:  'https://docs.google.com/spreadsheets/d/1Jz3ddHIPUwmOxanPOI-a_GbAj8Nw99Hd/copy',
+  inest:  'https://docs.google.com/spreadsheets/d/1fsY5371RShjYLKrsGWCV_QOVhKP6BsbV/copy',
+  labrum: 'https://docs.google.com/spreadsheets/d/15ZHl7eo8OK49TJCwsOZb2CH4H-sw5_vE/copy',
 };
 
 // ─── RESULTADOS ───────────────────────────────────────────────────────
@@ -447,3 +447,158 @@ document.getElementById('c01').classList.remove('hidden');
 </script>
 </body>
 </html>
+
+<!-- ─── STEPPER FASES DEL GESTO ─────────────────────────────────────── -->
+<script>
+// Inyectar sección de fases después de que carga la página
+window.addEventListener('load', function() {
+  const wrap = document.querySelector('.page-wrap');
+  const footer = wrap.querySelector('footer');
+
+  const section = document.createElement('div');
+  section.style.cssText = 'margin-top:32px;';
+  section.innerHTML = `
+    <div style="border-top:1px solid var(--gray-200);padding-top:24px;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <h2 style="font-size:14px;font-weight:600;color:var(--gray-900);margin:0;">Fases del gesto de lanzamiento</h2>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--gray-400);">Referencia clínica</span>
+      </div>
+      <p style="font-size:12px;color:var(--gray-400);margin:0 0 16px;">Identificar en qué fase aparece el dolor orienta el diagnóstico.</p>
+
+      <div id="fase-nav-bar" style="display:flex;gap:5px;margin-bottom:14px;"></div>
+      <div id="fase-content"></div>
+      <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px;">
+        <button id="fase-prev" onclick="faseNav(-1)" style="font-family:var(--font);font-size:12px;font-weight:500;padding:7px 16px;border-radius:6px;border:1px solid var(--gray-200);background:var(--gray-100);color:var(--gray-700);cursor:pointer;">← Anterior</button>
+        <button id="fase-next" onclick="faseNav(1)" style="font-family:var(--font);font-size:12px;font-weight:500;padding:7px 16px;border-radius:6px;border:1px solid #854F0B;background:#854F0B;color:#FAEEDA;cursor:pointer;">Siguiente →</button>
+      </div>
+    </div>`;
+
+  wrap.insertBefore(section, footer);
+  renderFase();
+});
+
+const FASES = [
+  {
+    n:1, titulo:'Wind-up', sub:'Preparación inicial',
+    pos:'Brazo neutro, codo semiflexionado. Peso en pie de apoyo.',
+    musculo:'Deltoides y trapecios — posicionamiento inicial.',
+    demanda:'Baja',
+    color:'#27500A',
+    bg:'#EAF3DE',
+    relevancia:'Raramente reproduce síntomas. Dolor aquí → considerar otras causas.',
+    paciente: false,
+  },
+  {
+    n:2, titulo:'Early cocking', sub:'Armado temprano',
+    pos:'Hombro ~90° ABD. Inicio de RE. Escápula en retracción.',
+    musculo:'Deltoides, supraespinoso, serrato anterior.',
+    demanda:'Moderada',
+    color:'#633806',
+    bg:'#FAEEDA',
+    relevancia:'Tensión anterior incipiente. Clic en esta fase → evaluar labrum anterior.',
+    paciente: false,
+  },
+  {
+    n:3, titulo:'Late cocking', sub:'Armado tardío — FASE CLAVE',
+    pos:'Hombro ABD 90–100° + RE máxima 90–110°. Codo 90° flexión.',
+    musculo:'Porción larga del bíceps al máximo. Manguito como estabilizador.',
+    demanda:'Muy alta',
+    color:'#791F1F',
+    bg:'#FCEBEB',
+    relevancia:'Mayor carga sobre labrum superior y bíceps. Dolor aquí = patrón clásico de SLAP. Dead arm en esta fase.',
+    paciente: true,
+  },
+  {
+    n:4, titulo:'Aceleración', sub:'Generación de potencia',
+    pos:'RI explosiva desde RE máxima. Codo se extiende. Muñeca en flexión.',
+    musculo:'Subescapular, pectoral mayor, redondo mayor.',
+    demanda:'Máxima — hasta 7000°/seg',
+    color:'#A32D2D',
+    bg:'#FCEBEB',
+    relevancia:'Dolor aquí → déficit RI o falla en cadena cinética. Evaluar subescapular.',
+    paciente: false,
+  },
+  {
+    n:5, titulo:'Desaceleración', sub:'Frenado activo',
+    pos:'Codo en extensión progresiva. Hombro en RI y ligera flexión.',
+    musculo:'Infraespinoso y redondo menor excéntrico. Bíceps frena codo.',
+    demanda:'Alta — trabajo excéntrico',
+    color:'#633806',
+    bg:'#FAEEDA',
+    relevancia:'Dolor posterior aquí → GIRD severo o lesión labral posterior.',
+    paciente: false,
+  },
+  {
+    n:6, titulo:'Follow-through', sub:'Finalización',
+    pos:'Brazo cruza el cuerpo. Tronco completamente rotado.',
+    musculo:'Estabilizadores generales — control final.',
+    demanda:'Baja',
+    color:'#27500A',
+    bg:'#EAF3DE',
+    relevancia:'Dolor con fatiga aquí → sobrecarga crónica. Revisar carga semanal.',
+    paciente: false,
+  },
+];
+
+let faseActual = 0;
+
+function renderFase() {
+  const f = FASES[faseActual];
+
+  // Nav dots
+  const nav = document.getElementById('fase-nav-bar');
+  if (nav) {
+    nav.innerHTML = '';
+    FASES.forEach((fase, i) => {
+      const dot = document.createElement('div');
+      dot.style.cssText = `height:5px;flex:1;border-radius:3px;cursor:pointer;background:${i===faseActual ? '#854F0B' : fase.paciente ? '#E24B4A' : 'var(--gray-200)'};transition:background .2s;`;
+      dot.title = fase.titulo;
+      dot.onclick = () => { faseActual = i; renderFase(); };
+      nav.appendChild(dot);
+    });
+  }
+
+  // Card
+  const content = document.getElementById('fase-content');
+  if (content) {
+    content.innerHTML = `
+      <div style="background:#fff;border:1px solid ${f.paciente ? '#E24B4A' : 'var(--gray-200)'};border-radius:10px;overflow:hidden;">
+        <div style="background:${f.bg};padding:12px 16px;border-bottom:1px solid ${f.paciente ? '#E24B4A' : 'var(--gray-200)'};">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:${f.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">${f.n}</div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:${f.color};margin:0;">${f.titulo}${f.paciente ? ' <span style="font-size:10px;font-weight:600;background:#E24B4A;color:#FCEBEB;padding:2px 8px;border-radius:20px;margin-left:4px;">dolor aquí</span>' : ''}</div>
+              <div style="font-size:11px;color:${f.color};opacity:.8;margin:0;">${f.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;">Posición del brazo</div>
+            <div style="font-size:12px;color:var(--gray-700);line-height:1.6;">${f.pos}</div>
+            <div style="font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 5px;">Musculatura principal</div>
+            <div style="font-size:12px;color:var(--gray-700);line-height:1.6;">${f.musculo}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;">Demanda</div>
+            <div style="font-size:12px;font-weight:600;color:${f.color};margin-bottom:10px;">${f.demanda}</div>
+            <div style="background:${f.bg};border-radius:6px;padding:8px 10px;font-size:12px;color:${f.color};line-height:1.5;">
+              <strong>Relevancia clínica:</strong> ${f.relevancia}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Botones
+  const prev = document.getElementById('fase-prev');
+  const next = document.getElementById('fase-next');
+  if (prev) prev.style.visibility = faseActual === 0 ? 'hidden' : 'visible';
+  if (next) next.textContent = faseActual === FASES.length - 1 ? 'Cerrar ✓' : 'Siguiente →';
+}
+
+function faseNav(dir) {
+  faseActual = Math.max(0, Math.min(FASES.length - 1, faseActual + dir));
+  renderFase();
+}
+</script>
